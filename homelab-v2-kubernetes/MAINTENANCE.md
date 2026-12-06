@@ -371,6 +371,35 @@ Reiniciar o k3s interrompe todos os serviços do nó. Use somente depois de veri
 
 ## Integração de alertas com Telegram via n8n
 
+> **Limitação:** este caminho de notificação depende do Prometheus,
+> Alertmanager, n8n e do banco do n8n. Uma falha no disco de PVCs pode derrubar
+> toda a cadeia ao mesmo tempo. O monitor de montagem em
+> `tools/disk-mount-watch` reinicia o K3s depois de uma remontagem para renovar
+> os bind mounts, mas deve existir também um monitor externo ao cluster para
+> indisponibilidade total.
+
+### Recuperação automática após remontagem
+
+Instale o monitor no servidor:
+
+~~~bash
+sudo tools/disk-mount-watch/install.sh
+~~~
+
+O instalador cria uma dependência de boot para que o K3s aguarde
+`/mnt/dados-homelab-novo` e `/mnt/dados-jellyfin`. Se um disco desaparecer e
+for remontado durante o mesmo boot, a mudança do ID de montagem dispara um
+`systemctl try-restart k3s`, evitando que pods continuem presos ao filesystem
+antigo. Consulte as ações com:
+
+~~~bash
+journalctl -t disk-mount-watch --since today
+~~~
+
+O alerta via n8n não substitui um monitor externo ao servidor. Configure um
+serviço externo para testar uma URL pública do homelab e enviar a notificação
+diretamente ao Telegram quando o host ou o cluster estiver indisponível.
+
 O Alertmanager envia os alertas de pods para o webhook de produção do n8n:
 
 ~~~text
