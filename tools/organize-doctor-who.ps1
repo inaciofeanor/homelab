@@ -1,5 +1,7 @@
 ﻿param(
     [string]$Root = 'D:\Doctor Who',
+    [string]$DestinationRoot = $Root,
+    [switch]$Copy,
     [switch]$Apply
 )
 
@@ -127,7 +129,7 @@ foreach ($directory in $sourceDirectories) {
                 } else {
                     $season = 23; $episode = $sourceNumber - 17
                 }
-                $destinationDirectory = Join-Path $Root ("Doctor Who (1963)\Season {0:D2}" -f $season)
+                $destinationDirectory = Join-Path $DestinationRoot ("Doctor Who (1963)\Season {0:D2}" -f $season)
                 $destinationBase = "Doctor Who (1963) - S{0:D2}E{1:D2} - {2}" -f $season, $episode, $title
             } else {
                 $relative = $file.FullName.Substring($directory.FullName.Length)
@@ -160,7 +162,7 @@ foreach ($directory in $sourceDirectories) {
                 }
                 $episode = $metadata.StartEpisode + $part - 1
                 $season = $metadata.Season
-                $destinationDirectory = Join-Path $Root ("Doctor Who (1963)\Season {0:D2}" -f $season)
+                $destinationDirectory = Join-Path $DestinationRoot ("Doctor Who (1963)\Season {0:D2}" -f $season)
                 $destinationBase = "Doctor Who (1963) - S{0:D2}E{1:D2} - {2} - Part {3} - {4}" -f $season, $episode, $metadata.Title, $part, $title
             }
         } elseif ($isModern) {
@@ -168,8 +170,10 @@ foreach ($directory in $sourceDirectories) {
             $number = Source-Number $file
             $key = "$folderKey|$number"
             if ($null -ne $number -and $regularModern.ContainsKey($key)) {
-                $season, $episode = $regularModern[$key]
-                $destinationDirectory = Join-Path $Root ("Doctor Who (2005)\Season {0:D2}" -f $season)
+                $mapping = $regularModern[$key]
+                $season = [int]$mapping[0]
+                $episode = [int]$mapping[1]
+                $destinationDirectory = Join-Path $DestinationRoot ("Doctor Who (2005)\Season {0:D2}" -f $season)
                 $destinationBase = "Doctor Who (2005) - S{0:D2}E{1:D2} - {2}" -f $season, $episode, $title
             } else {
                 $rank = switch ($folderKey) { '9º' { 9 }; '10º' { 10 }; '11º' { 11 }; '12º' { 12 }; '13ª' { 13 } }
@@ -196,14 +200,18 @@ foreach ($directory in $sourceDirectories) {
 # TMDB's special numbering changes independently of broadcast chronology. Keep
 # specials legible and isolated without assigning a potentially wrong TMDB ID.
 foreach ($item in ($specialCandidates | Sort-Object Rank, Number, @{Expression={$_.File.Extension -ne '.srt'}}, Title)) {
-    $destinationDirectory = Join-Path $Root 'Doctor Who (2005)\Season 00'
+    $destinationDirectory = Join-Path $DestinationRoot 'Doctor Who (2005)\Season 00'
     $destinationBase = "Doctor Who (2005) - SPECIAL - $($item.Title)"
     Add-Plan $item.File.FullName (Join-Path $destinationDirectory ($destinationBase + $item.File.Extension.ToLowerInvariant())) ([ref]$plan)
 }
 
 $duplicateDestinations = $plan | Group-Object Destination | Where-Object Count -gt 1
-$existingDestinations = $plan | Where-Object {
-    (Test-Path -LiteralPath $_.Destination) -and ($_.Source -ne $_.Destination)
+$existingDestinations = if ($Copy) {
+    @()
+} else {
+    $plan | Where-Object {
+        (Test-Path -LiteralPath $_.Destination) -and ($_.Source -ne $_.Destination)
+    }
 }
 
 Write-Host ("Planned moves: {0}" -f $plan.Count)
@@ -238,6 +246,15 @@ foreach ($item in $plan) {
     if (-not (Test-Path -LiteralPath $parent)) {
         New-Item -ItemType Directory -Path $parent | Out-Null
     }
-    Move-Item -LiteralPath $item.Source -Destination $item.Destination
+    if ($Copy) {
+        $destinationExists = Test-Path -LiteralPath $item.Destination
+        $sameSize = $destinationExists -and ((Get-Item -LiteralPath $item.Destination).Length -eq (Get-Item -LiteralPath $item.Source).Length)
+        if (-not $sameSize) {
+            Copy-Item -LiteralPath $item.Source -Destination $item.Destination -Force
+        }
+    } else {
+        Move-Item -LiteralPath $item.Source -Destination $item.Destination
+    }
 }
-Write-Host ("Moved {0} files successfully." -f $plan.Count)
+$verb = if ($Copy) { 'Copied' } else { 'Moved' }
+Write-Host ("{0} {1} files successfully." -f $verb, $plan.Count)

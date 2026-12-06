@@ -93,7 +93,7 @@ data:
           dateStyle: medium
           timeStyle: short
           hourCycle: h23
-        timeZone: America/Sao_Paulo
+        timeZone: Etc/GMT+3
     - resources:
         backend: resources
         label: Armazenamento
@@ -116,7 +116,7 @@ data:
           showLabel: true
           label: "Node"
     - search:
-        provider: duckduckgo
+        provider: brave
         target: _blank
   # Vazios de propósito: todos os serviços são descobertos automaticamente
   # via anotações gethomepage.dev/* nos Ingress (veja os outros manifests).
