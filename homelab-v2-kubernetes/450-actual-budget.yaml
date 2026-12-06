@@ -33,7 +33,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: actual-budget
-          image: actualbudget/actual-server:26.11.0@sha256:c56adb686c5b72d755a4958905a27212edc6be27d065ebe3cb470c95c552df89
+          image: actualbudget/actual-server:26.12.0@sha256:01c6e43e806705c96289b46b8ce91cfc1536766585483d4240517906dea5a366
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
