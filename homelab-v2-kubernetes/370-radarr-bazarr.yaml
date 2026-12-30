@@ -81,7 +81,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: bazarr
-          image: lscr.io/linuxserver/bazarr@sha256:77e30b8d0b2c2c5e23b011bb14b37ca590f17627bf2f0b4852323a3e6acd3ec6
+          image: lscr.io/linuxserver/bazarr@sha256:80949d78aac6b9b1fb7a242b480e74b0370a80be966fc14bdd2133ecd93098fa
           imagePullPolicy: IfNotPresent
           env:
             - {name: PUID, value: "1000"}
