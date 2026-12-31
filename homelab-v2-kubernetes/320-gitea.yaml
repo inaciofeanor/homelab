@@ -30,7 +30,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: gitea
-          image: gitea/gitea:28.4.0@sha256:1565a01ff935d56156285149acfce48ecc19c5d4e8ed278bebcf06f44e148295
+          image: gitea/gitea:28.5.0@sha256:8eb9c08f8a29370b597563737e58525fcd593486381068c653f003ab14990375
           imagePullPolicy: IfNotPresent
           env:
             - name: USER_UID
